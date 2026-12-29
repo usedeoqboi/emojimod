@@ -23,6 +23,7 @@ final class SymbolBar {
     private static String query = "";
     private static int page = 0;
     private static boolean open = false;
+    private static boolean serverOnly = false;
 
     static {
         // Common older symbols only, so other players' games can draw them
@@ -50,7 +51,7 @@ final class SymbolBar {
             return true;
         });
         serverIcons.clear();
-        serverIcons.addAll(ServerIcons.find(client));
+        serverIcons.addAll(ServerIcons.ICONS);
         List<Button> cells = new ArrayList<>();
         int left = width - COLS * SIZE - 4;
         int bottom = height - 34;
@@ -77,14 +78,26 @@ final class SymbolBar {
             label(cells);
         });
 
+        Button allTab = Button.builder(Component.literal("All"), b -> showTab(false, cells))
+                .bounds(left, top - 2 * SIZE, COLS * SIZE / 2, SIZE).build();
+        Button serverTab = Button.builder(Component.literal("Server (" + serverIcons.size() + ")"),
+                        b -> showTab(true, cells))
+                .bounds(left + COLS * SIZE / 2, top - 2 * SIZE, COLS * SIZE / 2, SIZE).build();
+        allTab.visible = open;
+        serverTab.visible = open;
+
         Button toggle = Button.builder(Component.literal("\u263A"), b -> {
             open = !open;
             search.visible = open;
+            allTab.visible = open;
+            serverTab.visible = open;
             refresh(cells, prev, next);
         }).bounds(width - SIZE - 4, bottom + 2, SIZE, SIZE).build();
 
         var widgets = Screens.getWidgets(screen);
         widgets.add(search);
+        widgets.add(allTab);
+        widgets.add(serverTab);
         widgets.addAll(cells);
         widgets.add(prev);
         widgets.add(next);
@@ -94,11 +107,18 @@ final class SymbolBar {
         refresh(cells, prev, next);
     }
 
+    private static void showTab(boolean server, List<Button> cells) {
+        serverOnly = server;
+        page = 0;
+        filter();
+        label(cells);
+    }
+
     private static void filter() {
         String q = query.toLowerCase(Locale.ROOT).replace(":", "").strip();
         shown.clear();
         List<String> all = new ArrayList<>(serverIcons); // server icons come first
-        all.addAll(SYMBOLS);
+        if (!serverOnly) all.addAll(SYMBOLS);
         for (String symbol : all) {
             if (q.isEmpty() || names(symbol).contains(q)) shown.add(symbol);
         }

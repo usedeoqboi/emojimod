@@ -35,6 +35,7 @@ public class ChatEmoji implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ServerIcons.register();
         SymbolBar.register();
         ClientSendMessageEvents.MODIFY_CHAT.register(ChatEmoji::replace);
         ClientSendMessageEvents.MODIFY_COMMAND.register(ChatEmoji::replace);

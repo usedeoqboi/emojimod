@@ -5,27 +5,38 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 /** Finds characters that loaded (non-vanilla) packs add to the default font. */
 final class ServerIcons {
-    static Set<String> find(Minecraft client) {
-        Set<String> icons = new LinkedHashSet<>();
-        read(client, Identifier.parse("minecraft:default"), icons, new LinkedHashSet<>());
-        return icons;
+    /** Icons found during the last loading screen. */
+    static final Set<String> ICONS = new LinkedHashSet<>();
+
+    static void register() {
+        // Runs on every resource reload: startup, joining (server pack) and leaving
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                Identifier.fromNamespaceAndPath("chatemoji", "server_icons"),
+                (ResourceManagerReloadListener) manager -> {
+                    ICONS.clear();
+                    read(manager, Identifier.parse("minecraft:default"), ICONS, new LinkedHashSet<>());
+                    System.out.println("[chatemoji] found " + ICONS.size() + " pack icons");
+                });
     }
 
-    private static void read(Minecraft client, Identifier font, Set<String> icons, Set<Identifier> seen) {
+    private static void read(ResourceManager manager, Identifier font, Set<String> icons, Set<Identifier> seen) {
         if (!seen.add(font)) return;
         Identifier file = Identifier.fromNamespaceAndPath(font.getNamespace(), "font/" + font.getPath() + ".json");
-        for (var resource : client.getResourceManager().getResourceStack(file)) {
+        for (var resource : manager.getResourceStack(file)) {
             try (var reader = resource.openAsReader()) {
                 for (JsonElement element : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("providers")) {
                     JsonObject provider = element.getAsJsonObject();
                     String type = provider.get("type").getAsString();
                     if (type.equals("reference")) {
-                        read(client, Identifier.parse(provider.get("id").getAsString()), icons, seen);
+                        read(manager, Identifier.parse(provider.get("id").getAsString()), icons, seen);
                     } else if (type.equals("bitmap") && !resource.sourcePackId().equals("vanilla")) {
                         for (JsonElement row : provider.getAsJsonArray("chars")) {
                             row.getAsString().codePoints()
