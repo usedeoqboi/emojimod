@@ -1,8 +1,10 @@
 package com.example.chatemoji;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -16,22 +18,15 @@ import net.minecraft.network.chat.Component;
 final class SymbolBar {
     private static final int COLS = 10, ROWS = 6, SIZE = 16;
     private static final List<String> SYMBOLS = new ArrayList<>();
+    private static final Set<String> serverIcons = new LinkedHashSet<>();
     private static final List<String> shown = new ArrayList<>();
     private static String query = "";
     private static int page = 0;
     private static boolean open = false;
 
     static {
-        SYMBOLS.addAll(new java.util.LinkedHashSet<>(ChatEmoji.ICONS.values()));
-        // Arrows, technical, shapes, misc symbols, dingbats, extra arrows
-        int[][] ranges = {{0x2600, 0x27BF}, {0x2300, 0x23FF}, {0x25A0, 0x25FF},
-                          {0x2190, 0x21FF}, {0x2B00, 0x2B59}};
-        for (int[] r : ranges) {
-            for (int c = r[0]; c <= r[1]; c++) {
-                if (Character.isDefined(c)) SYMBOLS.add(Character.toString(c));
-            }
-        }
-        SYMBOLS.add("\u0BBF");
+        // Common older symbols only, so other players' games can draw them
+        "★☆❤♥♦♣♠☺☻☹☠☢☣☮☯⚔⚠⚡♔♕♚♛♜♞✔✖✚✦✪✯❄☀☁☂☃☄☎✉✂✎✏♩♪♫⚑⚐←↑→↓↔➤▲▼▶◀●○■□◆◇⌛⚒⚓⚙".codePoints().forEach(c -> SYMBOLS.add(Character.toString(c)));
     }
 
     static void register() {
@@ -54,6 +49,8 @@ final class SymbolBar {
             }
             return true;
         });
+        serverIcons.clear();
+        serverIcons.addAll(ServerIcons.find(client));
         List<Button> cells = new ArrayList<>();
         int left = width - COLS * SIZE - 4;
         int bottom = height - 34;
@@ -70,7 +67,7 @@ final class SymbolBar {
                 .bounds(left + SIZE, top - SIZE, SIZE, SIZE).build();
 
         EditBox search = new EditBox(client.font, left + 2 * SIZE + 2, top - SIZE,
-                (COLS - 3) * SIZE - 4, SIZE, Component.literal("Search"));
+                (COLS - 2) * SIZE - 2, SIZE, Component.literal("Search"));
         search.setHint(Component.literal("Search..."));
         search.setValue(query);
         search.setResponder(text -> {
@@ -80,22 +77,13 @@ final class SymbolBar {
             label(cells);
         });
 
-        String[] labels = {"S", "M", "L", "XL"};
-        Button sizer = Button.builder(Component.literal(labels[ChatEmoji.size]), b -> {
-            ChatEmoji.size = (ChatEmoji.size + 1) % 4;
-            b.setMessage(Component.literal(labels[ChatEmoji.size]));
-        }).bounds(left + COLS * SIZE - SIZE, top - SIZE, SIZE, SIZE).build();
-        sizer.visible = open;
-
         Button toggle = Button.builder(Component.literal("\u263A"), b -> {
             open = !open;
             search.visible = open;
-            sizer.visible = open;
             refresh(cells, prev, next);
         }).bounds(width - SIZE - 4, bottom + 2, SIZE, SIZE).build();
 
         var widgets = Screens.getWidgets(screen);
-        widgets.add(sizer);
         widgets.add(search);
         widgets.addAll(cells);
         widgets.add(prev);
@@ -109,16 +97,17 @@ final class SymbolBar {
     private static void filter() {
         String q = query.toLowerCase(Locale.ROOT).replace(":", "").strip();
         shown.clear();
-        for (String symbol : SYMBOLS) {
+        List<String> all = new ArrayList<>(serverIcons); // server icons come first
+        all.addAll(SYMBOLS);
+        for (String symbol : all) {
             if (q.isEmpty() || names(symbol).contains(q)) shown.add(symbol);
         }
     }
 
     private static String names(String symbol) {
         StringBuilder all = new StringBuilder();
-        ChatEmoji.ICONS.forEach((name, value) -> {
-            if (value.equals(symbol)) all.append(name).append(' ');
-        });
+        if (serverIcons.contains(symbol)) all.append("server ");
+        all.append(ChatEmoji.names(symbol));
         String unicode = Character.getName(symbol.codePointAt(0));
         if (unicode != null) all.append(unicode.toLowerCase(Locale.ROOT));
         return all.toString();
@@ -149,7 +138,7 @@ final class SymbolBar {
         int index = page * COLS * ROWS + slot;
         for (var child : screen.children()) {
             if (child instanceof EditBox input) {
-                input.insertText(ChatEmoji.sized(shown.get(index)));
+                input.insertText(shown.get(index));
                 screen.setFocused(input);
                 return;
             }
