@@ -68,12 +68,6 @@ final class SymbolBar {
                 .bounds(left, top - SIZE, SIZE, SIZE).build();
         Button next = Button.builder(Component.literal(">"), b -> turn(cells, 1))
                 .bounds(left + SIZE, top - SIZE, SIZE, SIZE).build();
-        Button toggle = Button.builder(Component.literal("\u263A"), b -> {
-            open = !open;
-            search.visible = open;
-            sizer.visible = open;
-            refresh(cells, prev, next);
-        }).bounds(width - SIZE - 4, bottom + 2, SIZE, SIZE).build();
 
         EditBox search = new EditBox(client.font, left + 2 * SIZE + 2, top - SIZE,
                 (COLS - 3) * SIZE - 4, SIZE, Component.literal("Search"));
@@ -92,6 +86,13 @@ final class SymbolBar {
             b.setMessage(Component.literal(labels[ChatEmoji.size]));
         }).bounds(left + COLS * SIZE - SIZE, top - SIZE, SIZE, SIZE).build();
         sizer.visible = open;
+
+        Button toggle = Button.builder(Component.literal("\u263A"), b -> {
+            open = !open;
+            search.visible = open;
+            sizer.visible = open;
+            refresh(cells, prev, next);
+        }).bounds(width - SIZE - 4, bottom + 2, SIZE, SIZE).build();
 
         var widgets = Screens.getWidgets(screen);
         widgets.add(sizer);
