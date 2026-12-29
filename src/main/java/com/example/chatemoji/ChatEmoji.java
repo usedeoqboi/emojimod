@@ -48,6 +48,27 @@ public class ChatEmoji implements ClientModInitializer {
     }
 
     static final Map<String, String> ICONS = load();
+    static int size = 0; // 0 small, 1 medium, 2 large, 3 mega
+    private static final Map<String, String[]> SIZES = loadSizes();
+
+    private static Map<String, String[]> loadSizes() {
+        Map<String, String[]> map = new LinkedHashMap<>();
+        try (var in = ChatEmoji.class.getResourceAsStream("/chatemoji_sizes.tsv")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                String[] parts = line.strip().split("\t");
+                if (parts.length == 4) map.put(parts[0], parts);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return map;
+    }
+
+    static String sized(String symbol) {
+        String[] versions = SIZES.get(symbol);
+        return versions == null ? symbol : versions[size];
+    }
+
     private static final Pattern CODE = Pattern.compile(":([a-z0-9_+-]+):");
 
     private static Map<String, String> load() {
@@ -67,7 +88,7 @@ public class ChatEmoji implements ClientModInitializer {
         return CODE.matcher(text).replaceAll(m -> {
             String found = ICONS.get(m.group(1));
             if (found == null) found = EMOJIS.get(m.group());
-            return Matcher.quoteReplacement(found != null ? found : m.group());
+            return Matcher.quoteReplacement(found != null ? sized(found) : m.group());
         });
     }
 }

@@ -79,13 +79,29 @@ for e in data:
         variant = every if len(parts) > 1 and find(every) else first
         emoji([f"{n}_tone{i+1}" for n in e["aliases"]], variant)
 
+# Logos: each project's own GitHub profile picture, fetched at build time
+import io
+LOGOS = {"meteor": "MeteorDevelopment", "wurst": "Wurst-Imperium", "liquidbounce": "CCBlueX",
+         "lunar": "LunarClient", "fabric": "FabricMC", "sodium": "CaffeineMC", "iris": "IrisShaders",
+         "paper": "PaperMC", "neoforge": "neoforged", "modrinth": "modrinth"}
+for name, org in LOGOS.items():
+    try:
+        raw = urllib.request.urlopen(f"https://github.com/{org}.png?size=64", timeout=30).read()
+        img = Image.open(io.BytesIO(raw)).convert("RGBA").resize((64, 64), Image.LANCZOS)
+    except Exception as ex:
+        print("skipped logo", name, ex)
+        continue
+    img.save(R + f"/assets/chatemoji/textures/font/logo_{name}.png")
+    add(name + "_logo", f"chatemoji:font/logo_{name}.png")
+
 # Your own server emojis: put name.png files in the custom folder
 if os.path.isdir("custom"):
     for file in sorted(os.listdir("custom")):
         if file.endswith(".png"):
-            codes[file[:-4].lower()] = chr(code)
-            found.append((chr(code), "custom/" + file))
-            code += 1
+            # own provider per file, so wide badges keep their shape
+            img = Image.open("custom/" + file).convert("RGBA")
+            img.save(R + "/assets/chatemoji/textures/font/custom_" + file.lower())
+            add(file[:-4].lower(), "chatemoji:font/custom_" + file.lower())
 
 COLS, S = 40, 32
 rows = (len(found) + COLS - 1) // COLS
@@ -97,6 +113,29 @@ sheet.save(R + "/assets/chatemoji/textures/font/emoji.png")
 chars = "".join(c for c, _ in found).ljust(rows * COLS, "\0")
 providers.append({"type": "bitmap", "file": "chatemoji:font/emoji.png", "height": 8, "ascent": 7,
                   "chars": [chars[i:i+COLS] for i in range(0, len(chars), COLS)]})
+
+# Bigger copies of every icon, on private codepoints in planes 15 and 16
+sizes, extra = {}, []
+for level, (height, ascent, base) in enumerate([(12, 9, 0xF0000), (24, 15, 0x100000), (100, 90, 0xF8000)]):
+    n = 0
+    for p in providers:
+        rows_out = []
+        for row in p["chars"]:
+            out = ""
+            for c in row:
+                if c == "\0":
+                    out += c
+                    continue
+                big = chr(base + n)
+                n += 1
+                sizes.setdefault(c, {})[level] = big
+                out += big
+            rows_out.append(out)
+        extra.append(dict(p, height=height, ascent=ascent, chars=rows_out))
+providers += extra
+with open(R + "/chatemoji_sizes.tsv", "w", encoding="utf-8") as f:
+    for c, v in sizes.items():
+        f.write(f"{c}\t{v[0]}\t{v[1]}\t{v[2]}\n")
 
 json.dump({"providers": providers}, open(R + "/assets/minecraft/font/default.json", "w"))
 with open(R + "/chatemoji_codes.tsv", "w", encoding="utf-8") as f:
