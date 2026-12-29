@@ -48,7 +48,10 @@ final class SymbolBar {
                     }
                 }
             }
-            return true;
+            // Enter while typing a search must not send the chat line
+            boolean enter = event.key() == 257 || event.key() == 335;
+            return !(enter && current.getFocused() instanceof EditBox box
+                    && box.getMessage().getString().equals("Search"));
         });
         serverIcons.clear();
         serverIcons.addAll(ServerIcons.ICONS);

@@ -8,9 +8,9 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 
 public class ChatEmoji implements ClientModInitializer {
     private static final Map<String, String> EMOJIS = Map.ofEntries(
-        Map.entry(":clock:", "\u23F0"),
-        Map.entry(":rewind:", "\u23EA"),
-        Map.entry(":forward:", "\u23E9"),
+        Map.entry(":clock:", "\u231A"),
+        Map.entry(":rewind:", "\u25C0\u25C0"),
+        Map.entry(":forward:", "\u25B6\u25B6"),
         Map.entry(":heart:", "\u2764"),
         Map.entry(":star:", "\u2605"),
         Map.entry(":skull:", "\u2620"),
