@@ -17,18 +17,12 @@ import net.minecraft.network.chat.Component;
 
 final class SymbolBar {
     private static final int COLS = 10, ROWS = 6, SIZE = 16;
-    private static final List<String> SYMBOLS = new ArrayList<>();
     private static final Set<String> serverIcons = new LinkedHashSet<>();
     private static final List<String> shown = new ArrayList<>();
     private static String query = "";
     private static int page = 0;
     private static boolean open = false;
     private static boolean serverOnly = false;
-
-    static {
-        // Common older symbols only, so other players' games can draw them
-        "★☆❤♥♦♣♠☺☻☹☠☢☣☮☯⚔⚠⚡♔♕♚♛♜♞✔✖✚✦✪✯❄☀☁☂☃☄☎✉✂✎✏♩♪♫⚑⚐←↑→↓↔➤▲▼▶◀●○■□◆◇⌛⚒⚓⚙".codePoints().forEach(c -> SYMBOLS.add(Character.toString(c)));
-    }
 
     static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -121,7 +115,7 @@ final class SymbolBar {
         String q = query.toLowerCase(Locale.ROOT).replace(":", "").strip();
         shown.clear();
         List<String> all = new ArrayList<>(serverIcons); // server icons come first
-        if (!serverOnly) all.addAll(SYMBOLS);
+        if (!serverOnly) all.addAll(Symbols.MENU);
         for (String symbol : all) {
             if (q.isEmpty() || names(symbol).contains(q)) shown.add(symbol);
         }
@@ -130,7 +124,7 @@ final class SymbolBar {
     private static String names(String symbol) {
         StringBuilder all = new StringBuilder();
         if (serverIcons.contains(symbol)) all.append("server ");
-        all.append(ChatEmoji.names(symbol));
+        all.append(Symbols.names(symbol));
         String unicode = Character.getName(symbol.codePointAt(0));
         if (unicode != null) all.append(unicode.toLowerCase(Locale.ROOT));
         return all.toString();

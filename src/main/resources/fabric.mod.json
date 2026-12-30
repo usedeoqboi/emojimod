@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "chatemoji",
-  "version": "2.7.0",
+  "version": "2.9.0",
   "name": "Chat Emoji",
   "environment": "client",
   "entrypoints": { "client": ["com.example.chatemoji.ChatEmoji"] },

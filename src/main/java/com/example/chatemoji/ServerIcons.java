@@ -31,7 +31,7 @@ final class ServerIcons {
     private static boolean isChatSized(JsonObject provider) {
         int height = provider.has("height") ? provider.get("height").getAsInt() : 8;
         int ascent = provider.get("ascent").getAsInt();
-        return height >= 5 && height <= 16 && ascent >= -4 && ascent <= 16;
+        return height > 0 && height <= 32 && ascent >= -16;
     }
 
     private static void readProvider(ResourceManager manager, JsonObject provider, String pack,
@@ -43,7 +43,7 @@ final class ServerIcons {
             for (JsonElement row : provider.getAsJsonArray("chars")) {
                 row.getAsString().codePoints()
                         // skip normal letters that a pack may restyle; icons sit higher up
-                        .filter(c -> c > 0x2000 && !Character.isWhitespace(c))
+                        .filter(c -> c > 127 && !Character.isWhitespace(c) && (c > 0x2000 || !Character.isLetter(c)))
                         .forEach(c -> icons.add(Character.toString(c)));
             }
         }
